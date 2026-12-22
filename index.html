@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer churn</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f6;color:#242c31;font:16px/1.45 system-ui,sans-serif}
+main{max-width:740px;margin:clamp(24px,6vh,64px) auto;padding:0 24px}
+h1{font:normal clamp(34px,6vw,46px)/1.2 Georgia,serif;letter-spacing:-1.3px;margin:0 0 16px}
+nav,footer{display:flex;align-items:center;gap:24px}
+nav{border-bottom:1px solid #d5d7d4;margin-bottom:26px}
+button{font:600 15px system-ui;cursor:pointer;border:none}
+nav button{background:none;color:#636967;padding:10px 0;border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:#006552;border-color:currentColor}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 16px}
+label,legend{font-size:14px;font-weight:550}
+label{grid-column:span 3;min-width:0}
+.short{grid-column:span 2}
+select,input[type=number]{display:block;font:normal 16px system-ui;width:100%;height:43px;margin-top:6px;padding:0 10px;background:white;color:#242c31;border:1px solid #bfc6c3;border-radius:6px}
+fieldset{border:0;margin:22px 0 0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:12px}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.checks label{grid-column:auto;display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#006552;flex:none}
+footer{margin-top:26px;border-top:1px solid #d5d7d4;padding-top:22px;flex-wrap:wrap}
+footer button{color:white;background:#006552;border-radius:7px;padding:14px 24px}
+footer button:hover{background:#004c3e}
+output{font-size:15px}
+strong{font-size:22px;margin-right:8px;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #478ab8;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:600px){
+ main{padding:0 18px}.short{grid-column:span 3}.wide{grid-column:span 6}
+ .checks{grid-template-columns:repeat(2,1fr)}
+ footer{gap:14px}footer button{width:100%}
+}
+@media(max-width:380px){label,.short{grid-column:span 6}.checks{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Customer churn</h1>
+<nav aria-label="Customer profile">
+<button aria-pressed="true">Home services</button>
+<button aria-pressed="false">Mobile usage</button>
+</nav>
+<form>
+<div id="home">
+<div class="grid">
+<label class="short wide">Months as a customer<input name="tenure" type="number" min="0" value="4" required></label>
+<label class="short">Monthly bill ($)<input name="MonthlyCharges" type="number" min="0" step=".01" value="80" required></label>
+<label class="short">Total billed ($)<input name="TotalCharges" type="number" min="0" step=".01" value="320" required></label>
+<label class="wide">Contract<select name="Contract"><option>Month-to-month</option><option>One year</option><option>Two year</option></select></label>
+<label class="wide">Payment method<select name="PaymentMethod"><option>Electronic check</option><option>Mailed check</option><option value="Bank transfer (automatic)">Automatic bank transfer</option><option value="Credit card (automatic)">Automatic credit card</option></select></label>
+<label>Internet<select name="InternetService"><option>Fiber optic</option><option>DSL</option><option value="No">None</option></select></label>
+<label>Phone lines<select name="lines"><option value="1">One</option><option value="2">Multiple</option><option value="0">None</option></select></label>
+</div>
+<fieldset id="addons">
+<legend>Internet add-ons</legend>
+<div class="checks">
+<label><input type="checkbox" name="OnlineSecurity">Online security</label>
+<label><input type="checkbox" name="OnlineBackup">Online backup</label>
+<label><input type="checkbox" name="DeviceProtection">Device protection</label>
+<label><input type="checkbox" name="TechSupport">Tech support</label>
+<label><input type="checkbox" name="StreamingTV">Streaming TV</label>
+<label><input type="checkbox" name="StreamingMovies">Streaming movies</label>
+</div>
+</fieldset>
+<div class="checks" style="margin-top:20px"><label><input type="checkbox" name="PaperlessBilling" checked>Paperless billing</label></div>
+</div>
+<div id="mobile" class="grid" hidden>
+<label>Months subscribed<input type="number" name="months" min="0" value="38" required></label>
+<label>Charge band (0–10)<input type="number" name="charge_band" min="0" max="10" value="0" required></label>
+<label>Calls made<input type="number" name="calls" min="0" value="71" required></label>
+<label>Failed calls<input type="number" name="failures" min="0" value="8" required></label>
+<label>Call time (seconds)<input type="number" name="seconds" min="0" value="4370" required></label>
+<label>Numbers called<input type="number" name="contacts" min="0" value="17" required></label>
+<label>Texts sent<input type="number" name="sms" min="0" value="5" required></label>
+<label>Filed a complaint<select name="complaint"><option value="0">No</option><option value="1">Yes</option></select></label>
+</div>
+<footer><button type="submit">Estimate churn</button><output aria-live="polite"></output></footer>
+</form>
+</main>
+<script>
+const form = document.querySelector('form');
+const result = document.querySelector('output');
+const tabs = document.querySelectorAll('nav button');
+const panels = document.querySelectorAll('#home, #mobile');
+const addons = document.querySelector('#addons');
+let current = 0;
+let revision = 0;
+
+function clearResult() {
+  revision++;
+  result.textContent = '';
+  addons.hidden = form.elements.InternetService.value === 'No';
+}
+function selectPanel(index) {
+  current = index;
+  panels.forEach((panel, i) => {
+    panel.hidden = i !== index;
+    tabs[i].setAttribute('aria-pressed', String(i === index));
+    panel.querySelectorAll('input,select').forEach(field => field.disabled = panel.hidden);
+  });
+  clearResult();
+}
+tabs.forEach((tab, index) => tab.onclick = () => selectPanel(index));
+selectPanel(0);
+form.oninput = form.onchange = clearResult;
+
+function profile() {
+  const data = {};
+  for (const field of panels[current].querySelectorAll('input,select')) {
+    if (field.type === 'checkbox') {
+      data[field.name] = addons.hidden && addons.contains(field)
+        ? 'No internet service' : field.checked ? 'Yes' : 'No';
+    } else {
+      data[field.name] = current || field.type === 'number' ? Number(field.value) : field.value;
+    }
+  }
+  if (!current) {
+    data.PhoneService = data.lines === '0' ? 'No' : 'Yes';
+    data.MultipleLines = ['No phone service', 'No', 'Yes'][data.lines];
+    delete data.lines;
+  }
+  return data;
+}
+form.onsubmit = async event => {
+  event.preventDefault();
+  const request = ++revision;
+  result.textContent = 'Calculating…';
+  try {
+    const response = await fetch(current ? '/usage' : '/predict', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(profile())
+    });
+    if (!response.ok) throw Error();
+    const prediction = await response.json();
+    if (request !== revision) return;
+    const score = document.createElement('strong');
+    score.textContent = (prediction.churn_probability * 100).toFixed(1) + '%';
+    result.replaceChildren(score, 'estimated churn risk');
+  } catch {
+    if (request === revision) result.textContent = 'Couldn’t get an estimate. Please try again.';
+  }
+};
+</script>
+</body>
+</html>
